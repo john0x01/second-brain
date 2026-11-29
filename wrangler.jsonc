@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "second-brain",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-11",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  // Set these for your own deployment (see README). Secrets are never stored here:
+  // GITHUB_TOKEN, GITHUB_CLIENT_SECRET and WEBHOOK_SECRET go in with `wrangler secret put`.
+  "vars": {
+    "PUBLIC_URL": "https://second-brain.example.workers.dev",
+    "NOTES_REPO": "your-user/your-notes",
+    "NOTES_BRANCH": "main",
+    "OWNER_GITHUB_ID": "0",
+    "GITHUB_CLIENT_ID": ""
+  },
+  // embeddings for the meaning half of search (bge-m3, 1024 dimensions)
+  "ai": { "binding": "AI" },
+  "vectorize": [{ "binding": "VECTORS", "index_name": "second-brain" }],
+  // keyword index and the manifest of what is indexed; schema in migrations/
+  "d1_databases": [{ "binding": "DB", "database_name": "second-brain", "migrations_dir": "migrations" }],
+  // OAuth clients, grants and tokens
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // the indexer is the only writer of both indexes: one consumer, one batch at a time
+  "queues": {
+    "producers": [{ "binding": "INDEX_JOBS", "queue": "second-brain-index" }],
+    "consumers": [
+      { "queue": "second-brain-index", "max_batch_size": 10, "max_concurrency": 1, "max_retries": 5, "dead_letter_queue": "second-brain-index-dlq" },
+      { "queue": "second-brain-index-dlq", "max_batch_size": 10, "max_concurrency": 1 }
+    ]
+  },
+  // daily repair: compare the repo with the manifest and re-index what differs
+  "triggers": { "crons": ["0 4 * * *"] },
+  // invocation logs record request URLs, and the OAuth routes carry codes in their query strings
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

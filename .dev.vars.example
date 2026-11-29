@@ -1,0 +1,5 @@
+# Local development only (npm run dev). Copy to .dev.vars, which is gitignored.
+# In production these are Worker secrets: npx wrangler secret put <NAME>
+GITHUB_TOKEN=<fine-grained token: Contents read/write on the notes repo only>
+GITHUB_CLIENT_SECRET=<client secret of your GitHub OAuth app>
+WEBHOOK_SECRET=<openssl rand -hex 32>
